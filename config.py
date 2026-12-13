@@ -18,7 +18,7 @@ DEFAULT_CMAP = "RdBu"
 DESCRIPTION = """
 This dashboard monitors the data quality of fCO₂ measurements in Level 2 datasets, as well as the availability of Level 1 Near Real-Time (NRT) data from ICOS ocean stations.
 
-The heatmap displays the monthly percentage of fCO₂ records flagged as good quality (QC = 2) relative to all valid measurements. Higher percentages indicate better data quality for a given month. Empty cells represent months where no Level 2 data are available. Hover over each cell to view the number of valid measurements and those classified as good quality. Dark grey horizontal bars indicate the temporal coverage of the most recent Level 1 NRT data for stations that provide NRT observations.
+The heatmap displays the monthly percentage of fCO₂ records flagged as good quality (QC = 2) relative to all valid measurements. Higher percentages indicate better data quality for a given month. Empty cells represent months where no Level 2 data are available. Hover over each cell to view the number of valid measurements and those classified as good quality. Below each station's row, a narrower row shows the timeline of operational information: grey bars indicate the temporal coverage of the most recent Level 1 NRT data for stations that provide NRT observations, and hatched amber bars mark reported station events (e.g. maintenance or outages). An event without an end date is shown as ongoing up to today. Hover over a bar to read the details.
 
 Use the controls above the dashboard to adjust the number of months displayed and the color scale. You can also pre-set the number of months by adding `?months=N` to the URL (e.g. `?months=6`). The dropdown menu below the heatmap provides links to station landing pages, along with access to the most recent data objects for both Level 1 NRT and Level 2 datasets.
 
@@ -80,6 +80,22 @@ WHERE {
     ?station a cpmeta:OS .
     ?station cpmeta:hasOperationalPeriod ?operationalPeriod .
 }
+"""
+
+STATION_EVENTS_QUERY = """
+PREFIX cpmeta: <http://meta.icos-cp.eu/ontologies/cpmeta/>
+
+SELECT ?station ?event ?eventDescription ?startDate ?endDate
+FROM <http://meta.icos-cp.eu/resources/icos/>
+FROM <http://meta.icos-cp.eu/resources/extrastations/>
+WHERE {
+    ?station a cpmeta:OS .
+    ?station cpmeta:hasStationEvent ?event .
+    ?event cpmeta:hasEventDescription ?eventDescription .
+    ?event cpmeta:hasStartDate ?startDate .
+    OPTIONAL { ?event cpmeta:hasEndDate ?endDate }
+}
+ORDER BY ?station DESC(?startDate)
 """
 
 NRT_QUERY = """
