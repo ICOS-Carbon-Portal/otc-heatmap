@@ -2,7 +2,8 @@
 
 Level-2 stats are cached on disk (pickle) and only recomputed for stations
 whose set of data-object URIs has changed since the last run.
-NRT (Level-1) is always refreshed as it is a lightweight SPARQL query.
+NRT (Level-1), the Level-2 latest release, station operational periods and
+station events are always refreshed, as they are lightweight SPARQL queries.
 """
 
 import pickle
@@ -11,11 +12,11 @@ import logging
 import pandas as pd
 import numpy as np
 from icoscp_core.icos import data, meta, OCEAN_STATION
-from icoscp_core.sparql import as_string, as_uri
+from icoscp_core.sparql import as_string, as_uri, as_opt_str
 
 from config import (
     IGNORE_STATIONS, KPI_COL, NRT_QUERY, L2_LATEST_QUERY,
-    OPERATIONAL_PERIOD_QUERY, CACHE_TTL, DISK_CACHE_PATH,
+    OPERATIONAL_PERIOD_QUERY, STATION_EVENTS_QUERY, CACHE_TTL, DISK_CACHE_PATH,
 )
 
 logger = logging.getLogger(__name__)
@@ -112,6 +113,31 @@ def _fetch_operational_periods() -> dict:
             as_string("operationalPeriod", r)
         for r in meta.sparql_select(OPERATIONAL_PERIOD_QUERY).bindings
     }
+
+
+# ---------------------------------------------------------------------------
+# Station events (SPARQL)
+# ---------------------------------------------------------------------------
+def _fetch_station_events() -> dict:
+    """Return {station_id: [{"description", "start", "end"}, ...]}.
+
+    Dates are "YYYY-MM-DD" strings; "end" is None for ongoing events (the end
+    date is optional in the metadata). Sparse — only stations with events appear.
+    """
+    station_uri_to_id = {
+        s.uri: s.id
+        for s in meta.list_stations(OCEAN_STATION)
+    }
+    events: dict = {}
+    for r in meta.sparql_select(STATION_EVENTS_QUERY).bindings:
+        station_uri = as_uri("station", r)
+        end = as_opt_str("endDate", r)
+        events.setdefault(station_uri_to_id.get(station_uri, station_uri), []).append({
+            "description": as_string("eventDescription", r),
+            "start": as_string("startDate", r)[:10],
+            "end": end[:10] if end else None,
+        })
+    return events
 
 
 # ---------------------------------------------------------------------------
@@ -293,6 +319,7 @@ def load_data(force: bool = False) -> dict:
         l2_latest, l2_urls = _build_l2_latest_lookups(l2_latest_df)
 
         operational_period = _fetch_operational_periods()
+        station_events = _fetch_station_events()
 
         disk = _load_disk_cache()
         kpi_pct, kpi_nvalid, kpi_nqc2, kpi_ndays, station_uri_lookup, updated_disk = _fetch_level2(disk)
@@ -317,6 +344,7 @@ def load_data(force: bool = False) -> dict:
         "l2_latest": l2_latest,
         "l2_urls": l2_urls,
         "operational_period": operational_period,
+        "station_events": station_events,
         "nrt_latest": nrt_latest,
         "nrt_urls": nrt_urls,
         "nrt_start": nrt_start,

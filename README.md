@@ -2,7 +2,7 @@
 
 An interactive dashboard for monitoring the data quality of fCO₂ measurements in Level 2 datasets, as well as the availability of Level 1 Near Real-Time (NRT) data from ICOS ocean stations.
 
-The heatmap displays the monthly percentage of fCO₂ records flagged as good quality (QC = 2) relative to all valid measurements. Dark grey horizontal bars indicate the temporal coverage of the most recent Level 1 NRT data for stations that provide NRT observations. All data are sourced in real time from the [ICOS Carbon Portal](https://data.icos-cp.eu).
+The heatmap displays the monthly percentage of fCO₂ records flagged as good quality (QC = 2) relative to all valid measurements. Below each station's row, a narrower row shows grey bars for the temporal coverage of the most recent Level 1 NRT data, and hatched amber bars for reported station events (ongoing events without an end date run up to today). All data are sourced in real time from the [ICOS Carbon Portal](https://data.icos-cp.eu).
 
 ## Quick start
 
